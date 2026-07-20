@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>History Buddy - With Dates</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial; background: #0f172a; color: white; text-align: center; padding: 20px; }
+   .container { max-width: 700px; margin: auto; }
+    input { padding: 14px; width: 70%; border-radius: 10px; border: none; }
+    button { padding: 14px 24px; border: none; border-radius: 10px; background: #3b82f6; color: white; cursor: pointer; }
+    button:hover { background: #2563eb; }
+    #answer { margin-top: 30px; padding: 20px; background: #1e293b; border-radius: 12px; text-align: left; line-height: 1.7; }
+    .date { color: #60a5fa; font-weight: bold; }
+    .loading { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📚 History Buddy</h1>
+    <p>Ask me about ANYTHING + get the dates</p>
+
+    <input id="question" placeholder="e.g. World War 2" />
+    <br><br>
+    <button onclick="askHistory()">Ask</button>
+
+    <div id="answer"></div>
+  </div>
+
+  <script>
+    async function askHistory() {
+      const q = document.getElementById('question').value.trim();
+      const answerBox = document.getElementById('answer');
+
+      if(q === "") {
+        answerBox.innerHTML = "Please ask me something about history!";
+        return;
+      }
+
+      answerBox.innerHTML = "<div class='loading'>Searching history with dates... 🤔</div>";
+
+      try {
+        // Get summary + dates from Wikipedia
+        const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if(data.extract) {
+          // Try to pull dates from the extract
+          const dates = data.extract.match(/\b\d{3,4}\b/g);
+          let dateLine = "";
+          if(dates && dates.length > 0) {
+            dateLine = `<p><span class="date">Key Years:</span> ${[...new Set(dates)].slice(0,5).join(', ')}</p>`;
+          }
+
+          answerBox.innerHTML = `
+            <b>You asked:</b> ${data.title}<br><br>
+            ${dateLine}
+            <b>What happened:</b> ${data.extract}<br><br>
+            <a href="${data.content_urls.desktop.page}" target="_blank" style="color:#3b82f6">Read full timeline on Wikipedia</a>
+          `;
+        } else {
+          answerBox.innerHTML = `I couldn't find "${q}". Try "French Revolution" or "Kwame Nkrumah"`;
+        }
+      } catch(err) {
+        answerBox.innerHTML = "Need internet to search. Check your connection.";
+      }
+    }
+  </script>
+</body>
+</html>
